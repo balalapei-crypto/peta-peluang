@@ -25,7 +25,12 @@ const copy = {
   fold:['Ringkas tampilan','收合案例'], read:['Baca cerita','閱讀案例'],
   checkResource:['Lihat sumber lokal','看在地資源'],
   back:['Kembali ke peta','返回地圖'],
-  mapIntro:['Kenali kampungmu lewat cerita usaha alumni dan pasar setempat.','從校友生意與在地市場，重新認識自己的家鄉。']
+  mapIntro:['Kenali kampungmu lewat cerita usaha alumni dan pasar setempat.','從校友生意與在地市場，重新認識自己的家鄉。'],
+  marketCheck:['Cek sebelum mencoba','試做前可以先查'],
+  marketHelp:['Pilih kabupaten dan tanggal untuk melihat harga eceran bahan pangan pokok. Tanya calon pembeli apa yang biasanya mereka beli dan berapa harganya.','選縣市和日期，可查部分基本食材的零售價格。再問可能的顧客，他們平常買什麼、花多少錢。'],
+  priceLink:['Panel Harga Pangan · Badan Pangan Nasional','印尼國家糧食局食品價格看板'],
+  ideaCheck:['Coba cek di kampungmu','帶回家鄉查一件事'],
+  ideaHelp:['Orang yang mungkin membeli sekarang mendapatkannya di mana? Apa yang bisa kamu mulai dengan keterampilan, waktu, dan alat yang sudah ada?','可能會買的人現在去哪裡買？用你手上的技能、時間和工具，能先試什麼？']
 };
 const $ = id => document.getElementById(id);
 const language = () => state.language;
@@ -36,26 +41,80 @@ const compact = matchMedia('(max-width: 760px)');
 const bounds = [[-11.1,94.8],[6.2,141.1]];
 const map = L.map('map', {zoomControl:false, zoomSnap:.25, minZoom:2, maxZoom:16,maxBounds:[[-35,70],[30,165]],maxBoundsViscosity:.75});
 map.attributionControl.setPrefix(false);
-map.attributionControl.addAttribution('Natural Earth · <a href="https://www.geonames.org/">GeoNames</a>');
-map.createPane('island-shadow').style.zIndex = 390;
-L.geoJSON(window.indonesia,{pane:'island-shadow',interactive:false,color:'#4a8588',weight:6,opacity:.5,fill:false}).addTo(map);
-L.geoJSON(window.indonesia,{interactive:false,color:'#427d65',weight:1.3,fillColor:'#c8d8a0',fillOpacity:1}).addTo(map);
-map.createPane('local-basemap').style.zIndex = 420;
-const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{
-  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
-  pane:'local-basemap',maxZoom:18,subdomains:'abcd'
+map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a>');
+const atlas = window.indonesiaAtlas;
+const contextualStyle = {interactive:false,weight:1,fillOpacity:1};
+L.geoJSON(atlas.land,{
+  interactive:false,
+  className:'atlas-land',
+  style:feature=>({
+    ...contextualStyle,
+    color:feature.properties.indonesia?'#8eaa9b':'#bec9bd',
+    fillColor:feature.properties.indonesia?'#e6ecdb':'#f1eee3'
+  })
+}).addTo(map);
+const boundaries = L.geoJSON(atlas.boundaries,{
+  interactive:false,className:'atlas-boundary',color:'#9cae99',weight:.8,opacity:.8,dashArray:'3 4'
+}).addTo(map);
+const water = L.layerGroup([
+  L.geoJSON(atlas.lakes,{interactive:false,className:'atlas-water',color:'#a8c7ca',fillColor:'#cfE4e7',fillOpacity:1,weight:.85}),
+  L.geoJSON(atlas.rivers,{interactive:false,className:'atlas-river',color:'#a4c5ca',weight:.9,opacity:.8})
+]);
+const roads = L.geoJSON(atlas.roads,{
+  interactive:false,className:'atlas-road',
+  style:feature=>({color:feature.properties.major?'#ba9f72':'#c6bca4',weight:feature.properties.major?1.25:.8,opacity:.76})
 });
 const labels = L.layerGroup().addTo(map);
-for (const [name,point] of [
-  ['Sumatra',[-.1,101]],['Jawa',[-8.9,109.8]],['Kalimantan',[.1,113.7]],
-  ['Sulawesi',[-2,121]],['Maluku',[-5.5,129]],['Papua',[-4.5,137]],['Nusa Tenggara',[-10.1,120]]
-]) {
-  L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon({className:'island-label',html:name,iconSize:[75,14],iconAnchor:[37,7]})}).addTo(labels);
+const islands = [
+  ['Sumatra',[.35,101.45]],['Jawa',[-8.8,109.2]],['Kalimantan',[-.35,113.8]],['Sulawesi',[-1.85,121.4]],
+  ['Maluku',[-5.25,129]],['Papua',[-4.35,137.2]],['Nusa Tenggara',[-10.6,119.6]]
+];
+const seas = [['Laut Jawa',[-5.05,113.82]],['Laut Banda',[-6.4,126.5]],['Samudra Hindia',[-10.5,100.5]]];
+const additionalPlaces = [
+  ['Indramayu',-6.33,108.32,7],['Subang',-6.57,107.76,8],['Ngawi',-7.43,111.44,8],
+  ['Wonosobo',-7.36,109.90,8],['Compreng',-6.46,107.90,9],['Beran',-7.41,111.43,10]
+];
+const cityNames = new Set(atlas.places.map(([name])=>name.toLowerCase()));
+const cities = [...atlas.places,...additionalPlaces.filter(([name])=>!cityNames.has(name.toLowerCase()))]
+  .sort((a,b)=>a[3]-b[3]);
+function mapLabel(name,point,style) {
+  const caption = document.createElement('span');
+  caption.textContent = name;
+  L.marker(point,{interactive:false,keyboard:false,zIndexOffset:-1000,
+    icon:L.divIcon({className:'atlas-label '+style,html:caption,iconSize:[0,0],iconAnchor:[0,0]})
+  }).addTo(labels);
+}
+function updateAtlas() {
+  const zoom = map.getZoom();
+  const regional = zoom>=6;
+  for (const [layer,visible] of [[water,zoom>=5],[roads,zoom>=7.25]]) {
+    if (visible && !map.hasLayer(layer)) layer.addTo(map);
+    if (!visible && map.hasLayer(layer)) layer.remove();
+  }
+  boundaries.setStyle({opacity:regional?.75:.42});
+  $('map-cover').hidden = regional;
+  labels.clearLayers();
+  if (!regional) {
+    for (const [name,point] of islands) mapLabel(name,point,'island-label');
+    if (!compact.matches) for (const [name,point] of seas) mapLabel(name,point,'sea-label');
+    return;
+  }
+  const occupied = [];
+  const blockers = entries.filter(item=>item.point && matchesSkill(item)).map(item=>map.latLngToContainerPoint(item.point));
+  const visibleBounds = map.getBounds();
+  for (const [name,lat,lng,rank] of cities) {
+    if (rank>(zoom>=9?11:zoom>=7?8:6) || !visibleBounds.contains([lat,lng])) continue;
+    const point = map.latLngToContainerPoint([lat,lng]);
+    if (occupied.some(other=>Math.abs(other.x-point.x)<75 && Math.abs(other.y-point.y)<25)) continue;
+    const nearPin = blockers.some(other=>Math.abs(other.x-point.x)<30 && Math.abs(other.y-point.y)<23);
+    mapLabel(name,[lat,lng],nearPin?'city-label near-pin':'city-label');
+    occupied.push(point);
+  }
 }
 const pins = L.layerGroup().addTo(map);
 let anchor;
 function overview() {
-  const padding = compact.matches ? [12,38] : [36,52];
+  const padding = compact.matches ? [14,30] : [52,70];
   map.fitBounds(bounds,{padding,animate:false});
 }
 function node(tag,text,cls) {
@@ -108,8 +167,8 @@ function select(entry,trigger,{updateUrl=true}={}) {
   if (entry.point) state.origin = entry.point;
   setSheet(true);
   render();
-  $('panel').scrollTop = 0;
   $('details').querySelector('h1')?.focus({preventScroll:true});
+  requestAnimationFrame(()=>{ $('panel').scrollTop = 0; });
   if (entry.point) go(entry.point,entry.zoom);
 }
 function renderPins() {
@@ -134,7 +193,7 @@ function renderPins() {
     const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true}).addTo(pins);
     marker.getElement()?.setAttribute('aria-label',title);
     if (!broad && count === 1) {
-      marker.bindTooltip(node('span',entry.title[language()]),{direction:'top',className:'pin-label'});
+      marker.bindTooltip(node('span',active?entry.loc:entry.title[language()]),{direction:'top',offset:[0,-11],permanent:active,className:'pin-label'});
     }
     marker.on('click',()=>{
       if (count === 1) {
@@ -191,7 +250,7 @@ function renderPanel() {
     const cover = node('figure','','story-art '+artName);
     cover.append(artwork(artName),node('figcaption',t('illustration'),'art-credit'));
     const meta = node('div','','story-meta');
-    const type = current.kind==='resource' ? current.type?.[language()] || t('resourceType') : t('cases');
+    const type = current.type?.[language()] || t(current.kind==='resource'?'resourceType':'cases');
     meta.append(node('span',type,'story-kind'),node('span',current.loc,'story-place'));
     const heading = node('h1',current.title[language()]);
     heading.tabIndex = -1;
@@ -201,6 +260,11 @@ function renderPanel() {
     narrative.append(node('h2',t(current.kind==='case'?'why':'useful')),node('p',current.body[language()]));
     if (current.steps) narrative.append(node('h2',t('steps')),node('p',current.steps[language()]));
     wrapper.append(narrative);
+    if (current.kind==='case') {
+      const guide = node('details','','check-card');
+      guide.append(node('summary',t('ideaCheck')),node('p',t('ideaHelp')));
+      wrapper.append(guide);
+    }
     const provenance = node('footer','','provenance');
     if (current.area) provenance.append(node('p',t(current.level==='province'?'provinceLevel':'area'),'tag'));
     if (current.note) provenance.append(node('p',current.note[language()],'tag'));
@@ -247,6 +311,12 @@ function renderPanel() {
   listing.append(resourcesHeading);
   if (resources.length) listing.append(...resources.map(card));
   else listing.append(node('p',t('noResource'),'muted'));
+  if (state.origin && (state.mode==='home' || ['all','food','grow'].includes(state.skill))) {
+    const market = node('details','','check-card');
+    market.append(node('summary',t('marketCheck')),node('p',t('marketHelp')),
+      link(t('priceLink'),'https://panelharga.badanpangan.go.id/'));
+    listing.append(market);
+  }
   const other = ordered.filter(item=>item.kind==='case' && !local(item));
   if (other.length) listing.append(node('h2',t('far')),...other.map(card));
   if (state.mode==='skill' && state.skill!=='all') {
@@ -398,18 +468,14 @@ $('place').onkeydown=event=>{if(event.key==='Escape'){clearTimeout(searchTimer);
 document.addEventListener('pointerdown',event=>{
   if (!event.target.closest('.finder')) {clearTimeout(searchTimer);clearMatches();}
 });
-map.on('zoomend moveend',()=>{
-  const detailed = map.getZoom()>=7;
-  $('map-cover').hidden = detailed;
-  if (detailed && !map.hasLayer(tiles)) tiles.addTo(map);
-  if (!detailed && map.hasLayer(tiles)) tiles.remove();
-  if (detailed && map.hasLayer(labels)) labels.remove();
-  if (!detailed && !map.hasLayer(labels)) labels.addTo(map);
+map.on('moveend',()=>{
+  updateAtlas();
   renderPins();
 });
 compact.addEventListener('change',()=>{map.invalidateSize();if(!state.origin) overview();});
 new ResizeObserver(()=>map.invalidateSize({pan:false,debounceMoveend:true})).observe($('map'));
 overview();
+updateAtlas();
 render();
 function restoreStory() {
   const entry = entries.find(item=>'#'+item.id===location.hash);
