@@ -1,4 +1,19 @@
 const copy = {
+  openRegion:['Jelajahi Indramayu','探索 Indramayu'],
+  regionIntro:['Lihat pasar, kampung dan jenis dagangan yang tercatat di Kabupaten Indramayu.','沿著海岸、道路與聚落，看看 Indramayu 各地市場已記錄的商品。'],
+  recorded:['Dagangan yang tercatat','來源記錄的商品與攤商'],
+  visit:['Lokasi dan jam','位置與營業時間'],
+  hoursUnknown:['Konfirmasi jam sebelum berangkat.','營業時間待確認，出發前請先查詢。'],
+  buyerUnknown:['Kebiasaan dan waktu belanja pelanggan masih perlu dikonfirmasi.','當地客人平常怎麼買、什麼時候來，仍待查證。'],
+  directions:['Buka petunjuk arah','開啟導航'],
+  otherStop:['Pasar lain untuk dibandingkan','可安排同天走訪的另一站'],
+  stopNote:['Periksa jam buka kedua tempat dan rute sebelum berangkat.','出發前請確認兩站營業時間和交通路線。'],
+  checklist:['Cek di lapangan','到現場查什麼'],
+  copyList:['Salin daftar cek','複製印尼文觀察清單'],
+  copied:['Daftar cek disalin.','已複製印尼文觀察清單。'],
+  copyFailed:['Pilih teks untuk menyalin.','請選取下方文字複製。'],
+  photoLink:['Lihat foto atau video lokasi','查看當地照片或影片'],
+
   title:['Peta Peluang','家鄉商機地圖'], home:['Dari kampung','從家鄉找'], skill:['Dari keterampilan','從技能找'],
   cases:['Cerita usaha','校友案例'], resources:['Sumber lokal','在地資源'], browse:['Jelajahi sekitar','探索附近'],
   search:['Cari','搜尋'], place:['Cari desa, kota, atau kabupaten','搜尋村鎮、市或縣名'],
@@ -41,8 +56,26 @@ const compact = matchMedia('(max-width: 760px)');
 const bounds = [[-11.1,94.8],[6.2,141.1]];
 const map = L.map('map', {zoomControl:false, zoomSnap:.25, minZoom:2, maxZoom:16,maxBounds:[[-35,70],[30,165]],maxBoundsViscosity:.75});
 map.attributionControl.setPrefix(false);
-map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a>');
+map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a>');
 const atlas = window.indonesiaAtlas;
+const regionalBoundary = L.geoJSON(window.indramayuBoundary,{
+  interactive:false,color:'#49745e',weight:2,fillColor:'#d0dbaf',fillOpacity:.26,dashArray:'5 4'
+});
+const regionalBounds = regionalBoundary.getBounds();
+function focusIndramayu() {
+  if (location.hash!=='#indramayu') location.hash = 'indramayu';
+  state.region = true;
+  state.selected = null;
+  state.place = null;
+  state.origin = regionalBounds.getCenter();
+  if (anchor) anchor.remove();
+  $('place').value = '';
+  clearMatches();
+  setSheet(!compact.matches);
+  render();
+  map.fitBounds(regionalBounds,{paddingTopLeft:[18,75],paddingBottomRight:[18,45],maxZoom:11,
+    animate:!reduceMotion.matches});
+}
 const contextualStyle = {interactive:false,weight:1,fillOpacity:1};
 L.geoJSON(atlas.land,{
   interactive:false,
@@ -72,7 +105,11 @@ const islands = [
 const seas = [['Laut Jawa',[-5.05,113.82]],['Laut Banda',[-6.4,126.5]],['Samudra Hindia',[-10.5,100.5]]];
 const additionalPlaces = [
   ['Indramayu',-6.33,108.32,7],['Subang',-6.57,107.76,8],['Ngawi',-7.43,111.44,8],
-  ['Wonosobo',-7.36,109.90,8],['Compreng',-6.46,107.90,9],['Beran',-7.41,111.43,10]
+  ['Wonosobo',-7.36,109.90,8],['Compreng',-6.46,107.90,9],['Beran',-7.41,111.43,10],
+  ['Karangsong',-6.321,108.366,8],['Karangampel',-6.4541,108.4288,8],['Sindang',-6.35,108.305,8],
+  ['Haurgeulis',-6.4592,107.9444,8],['Anjatan',-6.3436,107.9556,8],
+  ['Losarang',-6.3958,108.1681,8],['Lelea',-6.4269,108.2489,8],
+  ['Arahan',-6.3619,108.2758,8],['Lohbener',-6.4011,108.2781,8],['Balongan',-6.3572,108.38,8]
 ];
 const cityNames = new Set(atlas.places.map(([name])=>name.toLowerCase()));
 const cities = [...atlas.places,...additionalPlaces.filter(([name])=>!cityNames.has(name.toLowerCase()))]
@@ -87,6 +124,9 @@ function mapLabel(name,point,style) {
 function updateAtlas() {
   const zoom = map.getZoom();
   const regional = zoom>=6;
+  const showOutline = zoom>=8 && map.getBounds().intersects(regionalBounds);
+  if (showOutline && !map.hasLayer(regionalBoundary)) regionalBoundary.addTo(map);
+  if (!showOutline && map.hasLayer(regionalBoundary)) regionalBoundary.remove();
   for (const [layer,visible] of [[water,zoom>=5],[roads,zoom>=7.25]]) {
     if (visible && !map.hasLayer(layer)) layer.addTo(map);
     if (!visible && map.hasLayer(layer)) layer.remove();
@@ -169,31 +209,43 @@ function select(entry,trigger,{updateUrl=true}={}) {
   render();
   $('details').querySelector('h1')?.focus({preventScroll:true});
   requestAnimationFrame(()=>{ $('panel').scrollTop = 0; });
-  if (entry.point) go(entry.point,entry.zoom);
+  const other = entries.find(item=>item.id===indramayuMarkets[entry.id]?.companion);
+  if (entry.point && other?.point) {
+    map.stop();
+    map.fitBounds([entry.point,other.point],{
+      paddingTopLeft:[44,86],paddingBottomRight:[44,48],maxZoom:entry.zoom,animate:!reduceMotion.matches
+    });
+  } else if (entry.point) {
+    go(entry.point,entry.zoom);
+  }
 }
 function renderPins() {
   pins.clearLayers();
   const broad = map.getZoom() < 6.5;
-  const visible = entries.filter(entry => entry.point && matchesSkill(entry) &&
+  const visible = entries.filter(entry => entry.point && (matchesSkill(entry)||state.selected===entry||indramayuMarkets[state.selected?.id]?.companion===entry.id) &&
     (!broad || state.mode==='skill' || entry.kind==='case'));
+  const companionId = indramayuMarkets[state.selected?.id]?.companion;
   const groups = [];
   for (const entry of visible) {
     const point = map.latLngToLayerPoint(entry.point);
-    const group = groups.find(item => item.point.distanceTo(point) < 35);
+    const focus = entry===state.selected || entry.id===companionId;
+    const group = !focus && groups.find(item => !item.focus && item.point.distanceTo(point) < 35);
     if (group) group.entries.push(entry);
-    else groups.push({point,entries:[entry]});
+    else groups.push({point,focus,entries:[entry]});
   }
   for (const group of groups) {
     const [entry] = group.entries;
     const count = group.entries.length;
     const title = count > 1 ? group.entries.map(item=>item.loc).join(' / ') : entry.title[language()];
     const active = group.entries.includes(state.selected);
-    const icon = L.divIcon({className:'pin'+(active?' selected':''),iconSize:[44,44],
-      html:count > 1 ? `<span class="cluster">${count}</span>` : `<i class="${entry.kind}-dot"></i>`});
-    const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true}).addTo(pins);
+    const localMarket = map.getZoom()>=10 && count===1 && indramayuMarkets[entry.id];
+    const companion = entry.id===companionId;
+    const icon = L.divIcon({className:'pin'+(active?' selected':'')+(companion?' companion':''),iconSize:[44,44],
+      html:count > 1 ? `<span class="cluster">${count}</span>` : localMarket ? '<img class="market-pin-art" src="assets/market-cart.png" alt="">' : `<i class="${entry.kind}-dot"></i>`});
+    const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true,zIndexOffset:active?700:companion?600:0}).addTo(pins);
     marker.getElement()?.setAttribute('aria-label',title);
     if (!broad && count === 1) {
-      marker.bindTooltip(node('span',active?entry.loc:entry.title[language()]),{direction:'top',offset:[0,-11],permanent:active,className:'pin-label'});
+      marker.bindTooltip(node('span',entry.title[language()]),{direction:'top',offset:[0,-11],permanent:active||companion,className:'pin-label'});
     }
     marker.on('click',()=>{
       if (count === 1) {
@@ -220,7 +272,9 @@ function card(entry) {
   const text = node('span','','item-text');
   text.append(node('strong',entry.title[language()]));
   const km = distance(entry);
-  text.append(node('small',entry.loc+(Number.isFinite(km) && km>=1 && entry.level!=='province' && state.selected?.level!=='province' ? ` · ${Math.round(km)} km` : '')));
+  const market = indramayuMarkets[entry.id];
+  const subtitle = market ? market.type[language()]+' · '+entry.loc : entry.loc;
+  text.append(node('small',subtitle+(Number.isFinite(km) && km>=1 && entry.level!=='province' && state.selected?.level!=='province' ? ` · ${Math.round(km)} km` : '')));
   const art = node('span','','thumb '+(entry.kind==='resource'?'thumb-resource':entry.art||'guide'));
   art.append(artwork(entry.art||(entry.kind==='resource'?'market-cart':'guide')));
   control.append(art,text,node('span','›','item-arrow'));
@@ -228,6 +282,47 @@ function card(entry) {
 }
 function clearStoryUrl() {
   if (location.hash) history.replaceState(null,'',location.pathname+location.search);
+}
+const fieldTasks = {
+  all:['Catat tiga jenis dagangan yang mudah ditemukan.','Bandingkan harga barang sejenis dari tiga lapak.','Tanyakan kapan pembeli paling ramai dan dari mana mereka datang.'],
+  food:['Catat tiga makanan siap saji atau bahan makanan yang paling sering terlihat.','Bandingkan harga dan ukuran porsi atau satuannya.','Tanyakan siapa yang biasa membeli dan kapan dagangan cepat habis.'],
+  grow:['Catat jenis dan asal tiga hasil tani yang dijual.','Bandingkan harga per kilogram dan tanyakan kapan musim pasokannya.','Tanyakan apakah penjual menerima pasokan langsung dari petani kecil.'],
+  sew:['Cari penjual pakaian, kain, atau jasa permak. Catat apa yang tersedia.','Bandingkan harga barang sejenis atau biaya permak.','Tanyakan ke mana warga pergi jika perlu menjahit atau memperbaiki pakaian.'],
+  retail:['Catat barang yang dijual beberapa lapak dan bandingkan harganya.','Tanyakan barang apa yang sering dicari pembeli tetapi sulit didapat.','Tanyakan bagaimana penjual baru mencari tempat berjualan.']
+};
+
+function marketVisit(current,market) {
+  const section = node('section','','visit-card');
+  const companion = entries.find(entry=>entry.id===market.companion);
+  const route = entry=>link(t('directions'),'https://www.google.com/maps/dir/?api=1&destination='+
+    encodeURIComponent(entry.title[0]+', '+entry.loc));
+  section.append(node('h2',t('visit')),node('p',market.address),node('p',t('hoursUnknown'),'tag'),route(current));
+  if (companion) {
+    section.append(node('h2',t('otherStop')),card(companion),node('p',t('stopNote'),'tag'),route(companion));
+  }
+  const tasks = fieldTasks[state.mode==='skill'?state.skill:'all'] || fieldTasks.all;
+  const list = node('ol','','field-list');
+  list.lang = 'id';
+  for (const task of tasks) list.append(node('li',task));
+  const feedback = node('p','','tag');
+  feedback.setAttribute('role','status');
+  const copyTask = button(t('copyList'),async()=>{
+    const names = companion ? current.title[0]+' / '+companion.title[0] : current.title[0];
+    const text = names+'\n'+tasks.map((task,index)=>`${index+1}. ${task}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      feedback.textContent = t('copied');
+    } catch {
+      const fallback = node('textarea');
+      fallback.value = text;
+      fallback.readOnly = true;
+      feedback.replaceChildren(node('span',t('copyFailed')),fallback);
+      fallback.focus();
+      fallback.select();
+    }
+  },'copy-checklist');
+  section.append(node('h2',t('checklist')),list,copyTask,feedback);
+  return section;
 }
 function renderPanel() {
   const details = $('details');
@@ -246,9 +341,18 @@ function renderPanel() {
       if (state.returnFocus?.isConnected) state.returnFocus.focus();
       else $('place').focus({preventScroll:true});
     },'close');
+    const market = indramayuMarkets[current.id];
     const artName = current.art||(current.kind==='resource'?'market-cart':'guide');
     const cover = node('figure','','story-art '+artName);
-    cover.append(artwork(artName),node('figcaption',t('illustration'),'art-credit'));
+    if (market?.photo) {
+      cover.classList.add('market-photo');
+      const photo = node('img');
+      photo.src = 'assets/'+market.photo;
+      photo.alt = current.title[language()];
+      cover.append(photo);
+    } else {
+      cover.append(artwork(artName),node('figcaption',t('illustration'),'art-credit'));
+    }
     const meta = node('div','','story-meta');
     const type = current.type?.[language()] || t(current.kind==='resource'?'resourceType':'cases');
     meta.append(node('span',type,'story-kind'),node('span',current.loc,'story-place'));
@@ -257,7 +361,8 @@ function renderPanel() {
     wrapper.append(close,cover,meta,heading);
     if (current.subject) wrapper.append(node('p',current.subject,'subject'));
     const narrative = node('section','','narrative');
-    narrative.append(node('h2',t(current.kind==='case'?'why':'useful')),node('p',current.body[language()]));
+    narrative.append(node('h2',t(market?'recorded':current.kind==='case'?'why':'useful')),node('p',current.body[language()]));
+    if (market) narrative.append(node('p',market.date+' · '+t('buyerUnknown'),'tag'));
     if (current.steps) narrative.append(node('h2',t('steps')),node('p',current.steps[language()]));
     wrapper.append(narrative);
     if (current.kind==='case') {
@@ -273,9 +378,13 @@ function renderPanel() {
     if (current.source) sources.append(link(t('source'),current.source));
     if (current.placeSource) sources.append(link(t('placeSource'),current.placeSource));
     if (current.extraSource) sources.append(link(t('moreSource'),current.extraSource));
+    if (market?.photoLink) sources.append(link(t('photoLink'),market.photoLink));
     provenance.append(sources);
     wrapper.append(provenance);
+    if (market) wrapper.append(marketVisit(current,market));
     details.append(wrapper);
+  } else if (state.region) {
+    details.append(node('h1','Indramayu','location-title'),node('p',t('regionIntro'),'muted'));
   } else if (state.place) {
     details.append(node('h1',state.place.name,'location-title'));
   } else if (!state.origin) {
@@ -296,8 +405,11 @@ function renderPanel() {
     }
     return (distance(a)-distance(b)) || 0;
   });
+  if (state.region && !current) {
+    listing.append(node('h2',t('resources')),...entries.filter(entry=>indramayuMarkets[entry.id] && matchesSkill(entry)).map(card));
+  }
   const cases = ordered.filter(item=>item.kind==='case' && local(item));
-  const resources = ordered.filter(item=>item.kind==='resource' && local(item));
+  const resources = ordered.filter(item=>item.kind==='resource' && local(item) && !(state.region && !current && indramayuMarkets[item.id]));
   const casesHeading = node('div','','listing-heading');
   const resourcesHeading = node('h2',t(state.origin?'nearbyResources':'resources'));
   resourcesHeading.tabIndex = -1;
@@ -325,7 +437,7 @@ function renderPanel() {
 }
 function chooseSkill(skill) {
   state.skill = skill;
-  if (state.selected && !matchesSkill(state.selected)) {state.selected = null;clearStoryUrl();}
+  if (state.selected && !indramayuMarkets[state.selected.id] && !matchesSkill(state.selected)) {state.selected = null;clearStoryUrl();}
   setSheet(true);
   render();
 }
@@ -387,7 +499,9 @@ function clearMatches() {
   showMatches();
 }
 function choosePlace([name,lat,lng]) {
+  if (clean(name)==='indramayu') {focusIndramayu();return;}
   clearStoryUrl();
+  state.region = false;
   state.place = {name,point:[lat,lng]};
   state.origin = state.place.point;
   state.selected = null;
@@ -447,6 +561,7 @@ async function search(submit) {
 }
 function reset() {
   clearStoryUrl();
+  state.region = false;
   state.origin = state.place = state.selected = null;
   $('place').value = '';
   if (anchor) anchor.remove();
@@ -456,9 +571,10 @@ function reset() {
 }
 $('language').onclick=()=>{state.language=1-language();render();showMatches();};
 $('home').onclick=()=>{state.mode='home';render();};
-$('skill').onclick=()=>{state.mode='skill';if(state.selected && !matchesSkill(state.selected)) {state.selected=null;clearStoryUrl();}render();};
+$('skill').onclick=()=>{state.mode='skill';if(state.selected && !indramayuMarkets[state.selected.id] && !matchesSkill(state.selected)) {state.selected=null;clearStoryUrl();}render();};
 $('sheet').onclick=()=>setSheet(!$('panel').classList.contains('open'));
 $('reset').onclick=reset;
+$('indramayu').onclick=focusIndramayu;
 $('plus').onclick=()=>map.zoomIn(1);
 $('minus').onclick=()=>map.zoomOut(1);
 $('search').onsubmit=event=>{event.preventDefault();clearTimeout(searchTimer);search(true);};
@@ -478,6 +594,7 @@ overview();
 updateAtlas();
 render();
 function restoreStory() {
+  if (location.hash==='#indramayu') {if (!state.region) focusIndramayu();return;}
   const entry = entries.find(item=>'#'+item.id===location.hash);
   if (entry && entry!==state.selected) {
     if (!matchesSkill(entry)) state.skill = 'all';

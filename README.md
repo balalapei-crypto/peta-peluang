@@ -32,3 +32,7 @@ One-Forty 返鄉創業探索原型。網頁支援手機與電腦，預設印尼�
 
 - 介面參考 One-Forty 的 app：白底、少量品牌黃、使用原圖庫。地圖參考 [Felt 的底圖層級](https://felt.com/learn/get-started/style-your-map) 與 [Atlas of Design](https://atlasofdesign.org/seven) 的地名與版面呈現。
 - 團隊試用流程、印尼文訊息與判讀方式見 [兩週試用計畫](TESTING.md)。
+
+## Indramayu 夥伴展示
+
+全印尼都可以搜尋和探索。搜尋 Indramayu 或按地圖上的入口會打開縣級示範。行政區界線採用 geoBoundaries gbOpen ADM2（BPS、WFP、OCHA ROAP，CC BY 4.0）。六張市場卡採來源日期與區域標記，未知的營業時間與客群待夥伴補充；第二站是可比較的附近市場，出發前請各自確認開放與交通。Karangsong 實拍取自 Pexels，其餘市場連到原來源。展示專用實拍與市場搭配目前維護於 `market-details.js`。共編表中的同 ID 公開資料可覆蓋對應的標題、區域、內容或來源。

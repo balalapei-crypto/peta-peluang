@@ -162,3 +162,19 @@ h2 {font-size:1.05rem;line-height:1.3;margin:19px 0 8px;font-weight:820}
 .check-card summary {min-height:44px;padding:11px 0;color:var(--marine);font-size:.89rem;font-weight:720;cursor:pointer}
 .check-card p {padding-bottom:9px;font-size:.85rem;line-height:1.55;color:var(--quiet)}
 .check-card a {display:inline-flex;min-height:40px;align-items:center;padding-bottom:7px;color:var(--marine);font-size:.82rem;text-underline-offset:3px}
+.region-launch {position:absolute;z-index:510;left:20px;bottom:86px;background:#fffefa;color:var(--marine);font-weight:740;box-shadow:0 3px 10px #2d5b501a}
+.region-launch:hover,.copy-checklist:hover{background:#fff4cf}
+.market-pin-art{width:33px;height:33px;object-fit:contain;background:#fffcf0;border:1px solid #5d826c;border-radius:50%;padding:4px;box-shadow:0 2px 7px #284b4533}
+.pin.selected .market-pin-art{outline:3px solid #35715c}
+.market-photo{background:#e1e8de;min-height:0}
+.market-photo img{width:100%;height:auto;max-width:none;max-height:230px;object-fit:cover;transform:none}
+.visit-card{margin-top:16px;padding:10px 13px 13px;border-radius:9px;background:#f4f6ee;border:1px solid #e0e5d8}
+.visit-card h2{margin-top:12px}
+.visit-card a{display:inline-flex;align-items:center;min-height:40px;color:var(--marine);font-weight:720;text-underline-offset:3px}
+.visit-card .tag{margin-top:6px}
+.visit-card textarea{width:100%;min-height:140px;font:inherit;margin-top:6px}
+.field-list{padding-left:20px;margin:8px 0 16px;line-height:1.5;font-size:.9rem}
+.field-list li+li{margin-top:4px}
+.copy-checklist{background:#ffedaf;border-color:#d7b956;font-weight:730}
+@media(max-width:760px){.region-launch{left:9px;bottom:73px;min-height:39px;font-size:.79rem}}
+.pin.companion .market-pin-art{outline:2px dashed #41725d;outline-offset:2px}
