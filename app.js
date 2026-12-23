@@ -115,7 +115,7 @@ function renderPins() {
     const icon = L.divIcon({className:'pin'+(active?' selected':''),iconSize:[44,44],
       html:count > 1 ? `<span class="cluster">${count}</span>` : `<i class="${entry.kind}-dot"></i>`});
     const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true}).addTo(pins);
-    marker.getElement().setAttribute('aria-label',title);
+    marker.getElement()?.setAttribute('aria-label',title);
     if (!broad && count === 1) {
       marker.bindTooltip(node('span',entry.title[language()]),{direction:'top',className:'pin-label'});
     }
