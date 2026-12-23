@@ -30,9 +30,10 @@ map.attributionControl.addAttribution('Natural Earth · <a href="https://www.geo
 map.createPane('island-shadow').style.zIndex = 390;
 L.geoJSON(window.indonesia,{pane:'island-shadow',interactive:false,color:'#5a9292',weight:8,opacity:.42,fill:false}).addTo(map);
 L.geoJSON(window.indonesia,{interactive:false,color:'#587d65',weight:1.2,fillColor:'#bacca2',fillOpacity:1}).addTo(map);
+map.createPane('local-basemap').style.zIndex = 420;
 const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{
   attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
-  maxZoom:18,subdomains:'abcd'
+  pane:'local-basemap',maxZoom:18,subdomains:'abcd'
 });
 const labels = L.layerGroup().addTo(map);
 for (const [name,point] of [
