@@ -15,7 +15,8 @@ const copy = {
   plus:['Perbesar','放大'], minus:['Perkecil','縮小'], reset:['Peta seluruh Indonesia','回到印尼全圖'],
   range:['Dalam 120 km, jarak garis lurus.','以直線距離 120 公里為範圍。'],
   next:['Lanjut ke tempat berikutnya','接著探索附近'],
-  showAll:['Tampilkan semua keterampilan','顯示所有技能']
+  showAll:['Tampilkan semua keterampilan','顯示所有技能'],
+  illustration:['Ilustrasi One-Forty','One-Forty 示意插圖']
 };
 const $ = id => document.getElementById(id);
 const language = () => state.language;
@@ -161,6 +162,15 @@ function renderPanel() {
     heading.tabIndex = -1;
     wrapper.append(close,node('div',current.loc,'tag'),heading,
       node('h2',t(current.kind==='case'?'why':'useful')),node('p',current.body[language()]));
+    if (current.kind==='resource') {
+      const figure = node('figure','','market-art');
+      const illustration = node('img');
+      illustration.src = 'assets/market-cart.png';
+      illustration.alt = '';
+      illustration.width = 64;
+      figure.append(illustration,node('figcaption',t('illustration'),'tag'));
+      wrapper.append(figure);
+    }
     if (current.area) wrapper.append(node('p',t('area'),'tag'));
     if (current.note) wrapper.append(node('p',current.note[language()],'tag'));
     if (current.source) wrapper.append(link(t('source'),current.source));

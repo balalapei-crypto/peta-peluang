@@ -31,3 +31,4 @@ body{background:#f4f0db}.top{background:#fffdf3}.modes{background:#e8ebdf}.compa
 .pin-label{background:#fff9e4;color:#263d3a;border:1px solid #bd995c;box-shadow:0 2px 7px #233d3339;border-radius:10px;font-weight:700}
 #matches small{color:var(--quiet);display:block}.hometown{color:#163e41;background:#fafff3;border:1px solid #2a6d69;font-weight:700}
 .cluster{display:grid;place-items:center;background:var(--gold);color:#212f30;border:2px solid #25473e;border-radius:50%;width:27px;height:27px;box-shadow:0 0 0 4px #ffcf7355;font-weight:800}
+.market-art{margin:14px 0 6px;display:flex;gap:10px;align-items:end;padding:10px;background:#e9efe0;border-radius:8px}.market-art img{height:auto;max-width:35%}

@@ -20,3 +20,4 @@ One-Forty 返鄉創業探索原型。網頁支援手機與電腦，預設印尼�
 - 地圖操作使用 vendored Leaflet 1.9.4，授權見 `vendor/LEAFLET-LICENSE`。
 
 要在本機開發，可從本目錄執行 `python3 -m http.server 8000` 後開啟 `http://localhost:8000`。
+- 資源卡的椰子水攤車示意插圖來自 One-Forty 圖庫。
