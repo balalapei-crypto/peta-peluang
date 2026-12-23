@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102228">
+<title>Peta Peluang · One-Forty</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/leaflet.js"></script>
+<script defer src="indonesia.js"></script>
+<script defer src="content.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><span class="compass" aria-hidden="true">✦</span><span><small>ONE-FORTY</small><strong data-text="title">Peta Peluang</strong></span></a>
+  <div class="modes" role="group">
+    <button id="home" class="active" data-text="home">Dari kampung</button>
+    <button id="skill" data-text="skill">Dari keterampilan</button>
+  </div>
+  <button id="language" class="language" lang="zh-Hant">繁體中文</button>
+</header>
+<main>
+  <section class="atlas" aria-label="Peta Indonesia">
+    <div id="map"></div>
+    <div class="finder">
+      <form id="search" role="search" autocomplete="off"><input id="place" type="search" placeholder="Cari desa, kota, atau kabupaten" aria-label="Cari nama tempat"><button data-text="search">Cari</button></form>
+      <div id="matches" hidden></div>
+      <div id="skills" hidden></div>
+    </div>
+    <div class="legend"><span><i class="case-dot"></i><span data-text="cases">Cerita usaha</span></span><span><i class="resource-dot"></i><span data-text="resources">Sumber lokal</span></span></div>
+    <div class="controls"><button id="plus" aria-label="Perbesar">+</button><button id="minus" aria-label="Perkecil">−</button><button id="reset" aria-label="Peta seluruh Indonesia">⌂</button></div>
+  </section>
+  <aside id="panel" aria-label="Cerita dan sumber lokal">
+    <button id="sheet" aria-expanded="false"><span aria-hidden="true"></span><b data-text="browse">Jelajahi sekitar</b></button>
+    <div id="details"></div>
+    <section id="listing" aria-live="polite"></section>
+  </aside>
+</main>
+</body>
+</html>
