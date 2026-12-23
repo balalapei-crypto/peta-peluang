@@ -21,3 +21,10 @@ One-Forty 返鄉創業探索原型。網頁支援手機與電腦，預設印尼�
 
 要在本機開發，可從本目錄執行 `python3 -m http.server 8000` 後開啟 `http://localhost:8000`。
 - 資源卡的椰子水攤車示意插圖來自 One-Forty 圖庫。
+
+## 參考訪談與田調
+
+- One-Forty 的《歸國移工故事》與返鄉同學會報導補入 Vivi、Ainy、Wati 與 Athin。Nanik 的故事可對照 One-Forty 官網及 One-Forty 在《關鍵評論網》的專訪。
+- Elhana 的 2026 田調用於找到 Mandala 與 Darwinah 的線索。公開頁面的鳥店、Kenanga 教育之家與地方禮盒生意，以公開報導或機構資料為來源。仍在規劃的 Indramayu 工作坊未列為可使用資源。
+- Facebook 粉專的貼文無法從公開來源核讀，這次沒有採用無法查證的貼文摘要。
+- 個別案例可以透過網址片段直接開啟，例如 `#darwinah`。

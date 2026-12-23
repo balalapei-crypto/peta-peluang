@@ -16,7 +16,16 @@ const copy = {
   range:['Dalam 120 km, jarak garis lurus.','以直線距離 120 公里為範圍。'],
   next:['Lanjut ke tempat berikutnya','接著探索附近'],
   showAll:['Tampilkan semua keterampilan','顯示所有技能'],
-  illustration:['Ilustrasi One-Forty','One-Forty 示意插圖']
+  illustration:['Ilustrasi One-Forty','One-Forty 示意插圖'],
+  steps:['Bagaimana mulainya?','怎麼起步？'], published:['Terbit','刊登於'],
+  provinceLevel:['Penanda tingkat provinsi','亮點標到省級範圍'],
+  moreSource:['Baca sumber lain','閱讀另一個來源'],
+  resourceType:['Pasar lokal','在地市場'],
+  allPlaces:['Peta Indonesia','印尼全圖'],
+  fold:['Ringkas tampilan','收合案例'], read:['Baca cerita','閱讀案例'],
+  checkResource:['Lihat sumber lokal','看在地資源'],
+  back:['Kembali ke peta','返回地圖'],
+  mapIntro:['Kenali kampungmu lewat cerita usaha alumni dan pasar setempat.','從校友生意與在地市場，重新認識自己的家鄉。']
 };
 const $ = id => document.getElementById(id);
 const language = () => state.language;
@@ -29,8 +38,8 @@ const map = L.map('map', {zoomControl:false, zoomSnap:.25, minZoom:2, maxZoom:16
 map.attributionControl.setPrefix(false);
 map.attributionControl.addAttribution('Natural Earth · <a href="https://www.geonames.org/">GeoNames</a>');
 map.createPane('island-shadow').style.zIndex = 390;
-L.geoJSON(window.indonesia,{pane:'island-shadow',interactive:false,color:'#5a9292',weight:8,opacity:.42,fill:false}).addTo(map);
-L.geoJSON(window.indonesia,{interactive:false,color:'#587d65',weight:1.2,fillColor:'#bacca2',fillOpacity:1}).addTo(map);
+L.geoJSON(window.indonesia,{pane:'island-shadow',interactive:false,color:'#4a8588',weight:6,opacity:.5,fill:false}).addTo(map);
+L.geoJSON(window.indonesia,{interactive:false,color:'#427d65',weight:1.3,fillColor:'#c8d8a0',fillOpacity:1}).addTo(map);
 map.createPane('local-basemap').style.zIndex = 420;
 const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{
   attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
@@ -38,8 +47,8 @@ const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{
 });
 const labels = L.layerGroup().addTo(map);
 for (const [name,point] of [
-  ['SUMATRA',[-.1,101]],['JAWA',[-8.9,109.8]],['KALIMANTAN',[.1,113.7]],
-  ['SULAWESI',[-2,121]],['MALUKU',[-5.5,129]],['PAPUA',[-4.5,137]],['NUSA TENGGARA',[-10.1,120]]
+  ['Sumatra',[-.1,101]],['Jawa',[-8.9,109.8]],['Kalimantan',[.1,113.7]],
+  ['Sulawesi',[-2,121]],['Maluku',[-5.5,129]],['Papua',[-4.5,137]],['Nusa Tenggara',[-10.1,120]]
 ]) {
   L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon({className:'island-label',html:name,iconSize:[75,14],iconAnchor:[37,7]})}).addTo(labels);
 }
@@ -80,14 +89,20 @@ function local(entry) {
 function setSheet(open) {
   $('panel').classList.toggle('open',open);
   $('sheet').setAttribute('aria-expanded',open);
+  setSheetLabel();
   map.invalidateSize({pan:false,debounceMoveend:true});
+}
+function setSheetLabel() {
+  const open = $('panel').classList.contains('open');
+  $('sheet').querySelector('b').textContent = t(state.selected ? open ? 'fold' : 'read' : 'browse');
 }
 function go(point,zoom) {
   map.stop();
   if (reduceMotion.matches) map.setView(point,zoom,{animate:false});
   else map.flyTo(point,zoom,{duration:.85});
 }
-function select(entry,trigger) {
+function select(entry,trigger,{updateUrl=true}={}) {
+  if (updateUrl) location.hash = entry.id;
   state.selected = entry;
   state.returnFocus = trigger;
   if (entry.point) state.origin = entry.point;
@@ -127,6 +142,7 @@ function renderPins() {
       } else {
         state.origin = entry.point;
         state.selected = null;
+        history.replaceState(null,'',location.pathname+location.search);
         setSheet(true);
         render();
         go(entry.point,Math.min(map.getZoom()+3,12));
@@ -134,14 +150,25 @@ function renderPins() {
     });
   }
 }
+function artwork(name,cls) {
+  const illustration = node('img','',cls);
+  illustration.src = 'assets/'+name+'.png';
+  illustration.alt = '';
+  return illustration;
+}
 function card(entry) {
-  const control = button('',event=>select(entry,event.currentTarget),'item');
-  const text = node('span');
+  const control = button('',event=>select(entry,event.currentTarget),'item '+entry.kind+'-item');
+  const text = node('span','','item-text');
   text.append(node('strong',entry.title[language()]));
   const km = distance(entry);
-  text.append(node('small',entry.loc+(Number.isFinite(km) && km>=1 ? ` · ${Math.round(km)} km` : '')));
-  control.append(node('i','',entry.kind+'-dot'),text);
+  text.append(node('small',entry.loc+(Number.isFinite(km) && km>=1 && entry.level!=='province' && state.selected?.level!=='province' ? ` · ${Math.round(km)} km` : '')));
+  const art = node('span','','thumb '+(entry.kind==='resource'?'thumb-resource':entry.art||'guide'));
+  art.append(artwork(entry.art||(entry.kind==='resource'?'market-cart':'guide')));
+  control.append(art,text,node('span','›','item-arrow'));
   return control;
+}
+function clearStoryUrl() {
+  if (location.hash) history.replaceState(null,'',location.pathname+location.search);
 }
 function renderPanel() {
   const details = $('details');
@@ -149,42 +176,55 @@ function renderPanel() {
   details.replaceChildren();
   listing.replaceChildren();
   const current = state.selected;
+  $('panel').classList.toggle('reading',Boolean(current));
+  setSheetLabel();
   if (current) {
     const wrapper = node('article','','detail');
-    const close = button('×',()=>{
+    const close = button('‹ '+t('back'),()=>{
       state.selected = null;
+      clearStoryUrl();
       render();
       if (state.returnFocus?.isConnected) state.returnFocus.focus();
-      else $('place').focus();
+      else $('place').focus({preventScroll:true});
     },'close');
-    close.setAttribute('aria-label',t('close'));
+    const artName = current.art||(current.kind==='resource'?'market-cart':'guide');
+    const cover = node('figure','','story-art '+artName);
+    cover.append(artwork(artName),node('figcaption',t('illustration'),'art-credit'));
+    const meta = node('div','','story-meta');
+    const type = current.kind==='resource' ? current.type?.[language()] || t('resourceType') : t('cases');
+    meta.append(node('span',type,'story-kind'),node('span',current.loc,'story-place'));
     const heading = node('h1',current.title[language()]);
     heading.tabIndex = -1;
-    wrapper.append(close,node('div',current.loc,'tag'),heading,
-      node('h2',t(current.kind==='case'?'why':'useful')),node('p',current.body[language()]));
-    if (current.kind==='resource') {
-      const figure = node('figure','','market-art');
-      const illustration = node('img');
-      illustration.src = 'assets/market-cart.png';
-      illustration.alt = '';
-      illustration.width = 64;
-      figure.append(illustration,node('figcaption',t('illustration'),'tag'));
-      wrapper.append(figure);
-    }
-    if (current.area) wrapper.append(node('p',t('area'),'tag'));
-    if (current.note) wrapper.append(node('p',current.note[language()],'tag'));
-    if (current.source) wrapper.append(link(t('source'),current.source));
-    if (current.placeSource) {
-      wrapper.append(document.createTextNode(' · '),link(t('placeSource'),current.placeSource));
-    }
+    wrapper.append(close,cover,meta,heading);
+    if (current.subject) wrapper.append(node('p',current.subject,'subject'));
+    const narrative = node('section','','narrative');
+    narrative.append(node('h2',t(current.kind==='case'?'why':'useful')),node('p',current.body[language()]));
+    if (current.steps) narrative.append(node('h2',t('steps')),node('p',current.steps[language()]));
+    wrapper.append(narrative);
+    const provenance = node('footer','','provenance');
+    if (current.area) provenance.append(node('p',t(current.level==='province'?'provinceLevel':'area'),'tag'));
+    if (current.note) provenance.append(node('p',current.note[language()],'tag'));
+    if (current.published) provenance.append(node('p',t('published')+' '+current.published,'tag'));
+    const sources = node('div','','sources');
+    if (current.source) sources.append(link(t('source'),current.source));
+    if (current.placeSource) sources.append(link(t('placeSource'),current.placeSource));
+    if (current.extraSource) sources.append(link(t('moreSource'),current.extraSource));
+    provenance.append(sources);
+    wrapper.append(provenance);
     details.append(wrapper);
-  } else {
-    details.append(node('h1',state.place?.name || t('start')));
-    if (!state.origin) details.append(node('p',t('intro'),'muted'));
+  } else if (state.place) {
+    details.append(node('h1',state.place.name,'location-title'));
+  } else if (!state.origin) {
+    const cover = node('div','','intro-cover');
+    const words = node('div');
+    words.append(node('h1',t('start')),node('p',t('mapIntro')));
+    cover.append(words,artwork('guide','guide-art'));
+    details.append(cover);
   }
-  if (state.origin) listing.append(node('p',t('range'),'route-note'));
+  if (state.origin && state.selected?.level!=='province') listing.append(node('p',t('range'),'route-note'));
   const available = entries.filter(item=>item!==current && matchesSkill(item));
   const ordered = [...available].sort((a,b)=>{
+    if (!state.origin && Boolean(a.point)!==Boolean(b.point)) return Number(Boolean(b.point))-Number(Boolean(a.point));
     if (current?.kind==='case' && state.mode==='home' && a.kind==='case' && b.kind==='case') {
       const aSame = a.skills.some(skill=>current.skills.includes(skill));
       const bSame = b.skills.some(skill=>current.skills.includes(skill));
@@ -194,10 +234,17 @@ function renderPanel() {
   });
   const cases = ordered.filter(item=>item.kind==='case' && local(item));
   const resources = ordered.filter(item=>item.kind==='resource' && local(item));
-  listing.append(node('h2',t(current && state.origin && cases.length?'next':state.origin?'nearby':'cases')));
+  const casesHeading = node('div','','listing-heading');
+  const resourcesHeading = node('h2',t(state.origin?'nearbyResources':'resources'));
+  resourcesHeading.tabIndex = -1;
+  casesHeading.append(node('h2',t(current && state.origin && cases.length?'next':state.origin?'nearby':'cases')));
+  if (resources.length && cases.length>2) {
+    casesHeading.append(button(t('checkResource'),()=>resourcesHeading.focus(),'jump'));
+  }
+  listing.append(casesHeading);
   if (cases.length) listing.append(...cases.map(card));
   else listing.append(node('p',t('noCase'),'muted'));
-  listing.append(node('h2',t(state.origin?'nearbyResources':'resources')));
+  listing.append(resourcesHeading);
   if (resources.length) listing.append(...resources.map(card));
   else listing.append(node('p',t('noResource'),'muted'));
   const other = ordered.filter(item=>item.kind==='case' && !local(item));
@@ -208,7 +255,7 @@ function renderPanel() {
 }
 function chooseSkill(skill) {
   state.skill = skill;
-  if (state.selected && !matchesSkill(state.selected)) state.selected = null;
+  if (state.selected && !matchesSkill(state.selected)) {state.selected = null;clearStoryUrl();}
   setSheet(true);
   render();
 }
@@ -270,6 +317,7 @@ function clearMatches() {
   showMatches();
 }
 function choosePlace([name,lat,lng]) {
+  clearStoryUrl();
   state.place = {name,point:[lat,lng]};
   state.origin = state.place.point;
   state.selected = null;
@@ -328,6 +376,7 @@ async function search(submit) {
   }
 }
 function reset() {
+  clearStoryUrl();
   state.origin = state.place = state.selected = null;
   $('place').value = '';
   if (anchor) anchor.remove();
@@ -337,7 +386,7 @@ function reset() {
 }
 $('language').onclick=()=>{state.language=1-language();render();showMatches();};
 $('home').onclick=()=>{state.mode='home';render();};
-$('skill').onclick=()=>{state.mode='skill';if(state.selected && !matchesSkill(state.selected)) state.selected=null;render();};
+$('skill').onclick=()=>{state.mode='skill';if(state.selected && !matchesSkill(state.selected)) {state.selected=null;clearStoryUrl();}render();};
 $('sheet').onclick=()=>setSheet(!$('panel').classList.contains('open'));
 $('reset').onclick=reset;
 $('plus').onclick=()=>map.zoomIn(1);
@@ -351,6 +400,7 @@ document.addEventListener('pointerdown',event=>{
 });
 map.on('zoomend moveend',()=>{
   const detailed = map.getZoom()>=7;
+  $('map-cover').hidden = detailed;
   if (detailed && !map.hasLayer(tiles)) tiles.addTo(map);
   if (!detailed && map.hasLayer(tiles)) tiles.remove();
   if (detailed && map.hasLayer(labels)) labels.remove();
@@ -358,5 +408,18 @@ map.on('zoomend moveend',()=>{
   renderPins();
 });
 compact.addEventListener('change',()=>{map.invalidateSize();if(!state.origin) overview();});
+new ResizeObserver(()=>map.invalidateSize({pan:false,debounceMoveend:true})).observe($('map'));
 overview();
 render();
+function restoreStory() {
+  const entry = entries.find(item=>'#'+item.id===location.hash);
+  if (entry && entry!==state.selected) {
+    if (!matchesSkill(entry)) state.skill = 'all';
+    select(entry,null,{updateUrl:false});
+  } else if (!entry && state.selected) {
+    state.selected = null;
+    render();
+  }
+}
+window.addEventListener('hashchange',restoreStory);
+restoreStory();
