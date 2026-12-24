@@ -1,4 +1,12 @@
 const copy = {
+  trails:['Pilih jalur jelajah','選一條探索路線'],
+  findShop:['Lihat pasar dan dagangan','看看當地在賣什麼'],
+  findChannel:['Cari cara menjangkau pembeli','找接觸客人的管道'],
+  findAlumni:['Temukan cerita alumni','找校友經驗'],
+  findTeam:['Hubungi One-Forty','聯絡 One-Forty'],
+  shopHint:['Bandingkan dagangan di pusat pangan, pasar jajanan dan pelabuhan ikan.','從日常食材、小吃到漁獲，看看不同地方做什麼生意。'],
+  channelHint:['Lihat contoh cara menemukan pembeli: jual dari rumah, paket produk lokal, dan jalur distribusi ikan.','看看住家店面、節慶禮盒和漁獲批發怎麼接觸客人。'],
+  alumniHint:['Baca pengalaman alumni setempat. Hubungi One-Forty bila ingin bertanya tentang peluang perkenalan.','先讀當地校友的公開經驗。想請教時，可以向 One-Forty 詢問是否有機會引介。'],
   openRegion:['Jelajahi Indramayu','探索 Indramayu'],
   regionIntro:['Lihat pasar, kampung dan jenis dagangan yang tercatat di Kabupaten Indramayu.','沿著海岸、道路與聚落，看看 Indramayu 各地市場已記錄的商品。'],
   recorded:['Dagangan yang tercatat','來源記錄的商品與攤商'],
@@ -50,7 +58,7 @@ const copy = {
 const $ = id => document.getElementById(id);
 const language = () => state.language;
 const t = key => copy[key][language()];
-const state = {language:0,mode:'home',skill:'all',selected:null,place:null,origin:null,results:[],status:null};
+const state = {trail:'shops',language:0,mode:'home',skill:'all',selected:null,place:null,origin:null,results:[],status:null};
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const compact = matchMedia('(max-width: 760px)');
 const bounds = [[-11.1,94.8],[6.2,141.1]];
@@ -396,7 +404,7 @@ function renderPanel() {
   } else if (!state.origin) {
     const cover = node('div','','intro-cover');
     const words = node('div');
-    words.append(node('h1',t('start')),node('p',t('mapIntro')));
+    words.append(node('h1',t('start')),node('p',t('mapIntro')),link(t('findTeam'),'https://www.facebook.com/SekolahOneForty'));
     cover.append(words,artwork('guide','guide-art'));
     details.append(cover);
   }
@@ -412,7 +420,33 @@ function renderPanel() {
     return (distance(a)-distance(b)) || 0;
   });
   if (state.region && !current) {
-    listing.append(node('h2',t('resources')),...entries.filter(entry=>indramayuMarkets[entry.id] && matchesSkill(entry)).map(card));
+    const trails = {
+      shops:['findShop','shopHint',Object.keys(indramayuMarkets)],
+      channels:['findChannel','channelHint',['athin','darwinah','karangsong','kenanga']],
+      alumni:['findAlumni','alumniHint',['warti','adi','athin']]
+    };
+    const area = node('section','','exploration-trails');
+    area.append(node('h2',t('trails')));
+    const controls = node('div','','trail-controls');
+    controls.setAttribute('role','group');
+    for (const [key,[label]] of Object.entries(trails)) {
+      const option = button(t(label),()=>{
+        state.trail = key;
+        renderPanel();
+        $('listing').querySelector('.trail-controls [aria-pressed="true"]')?.focus({preventScroll:true});
+      });
+      option.setAttribute('aria-pressed',key===state.trail);
+      controls.append(option);
+    }
+    const [,hint,ids] = trails[state.trail];
+    area.append(controls,node('p',t(hint),'muted'));
+    for (const id of ids) {
+      const entry = entries.find(item=>item.id===id);
+      if (entry) area.append(card(entry));
+    }
+    if (state.trail==='alumni') area.append(link(t('findTeam'),'https://www.facebook.com/SekolahOneForty'));
+    listing.append(area);
+    return;
   }
   const cases = ordered.filter(item=>item.kind==='case' && local(item));
   const resources = ordered.filter(item=>item.kind==='resource' && local(item) && !(state.region && !current && indramayuMarkets[item.id]));
