@@ -335,6 +335,12 @@ function renderPanel() {
   if (current) {
     const wrapper = node('article','','detail');
     const close = button('‹ '+t('back'),()=>{
+      if (state.region) {
+        history.replaceState(null,'',location.pathname+location.search+'#indramayu');
+        focusIndramayu();
+        $('indramayu').focus({preventScroll:true});
+        return;
+      }
       state.selected = null;
       clearStoryUrl();
       render();
@@ -594,7 +600,7 @@ overview();
 updateAtlas();
 render();
 function restoreStory() {
-  if (location.hash==='#indramayu') {if (!state.region) focusIndramayu();return;}
+  if (location.hash==='#indramayu') {if (!state.region || state.selected) focusIndramayu();return;}
   const entry = entries.find(item=>'#'+item.id===location.hash);
   if (entry && entry!==state.selected) {
     if (!matchesSkill(entry)) state.skill = 'all';
