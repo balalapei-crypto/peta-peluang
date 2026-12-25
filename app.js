@@ -1,4 +1,9 @@
 const copy = {
+  density:['Kepadatan penduduk','人口密度'],
+  densityMeta:['WorldPop 2020 · Indramayu · jiwa/km²','WorldPop 2020・Indramayu 縣・人／km²'],
+  densityNote:['Perkiraan penduduk, bukan jumlah pengunjung.','估計居住人口，實際來客另需查證。'],
+  densityError:['Data belum tersedia. Coba lagi.','人口資料暫時無法載入，請重試。'],
+
   everyday:['Cerita sehari-hari','地方日常'],
   nextStory:['Cerita berikutnya','下一則故事'],
   seeRelated:['Jelajahi lebih lanjut','繼續探索'],
@@ -70,10 +75,11 @@ const compact = matchMedia('(max-width: 760px)');
 const bounds = [[-11.1,94.8],[6.2,141.1]];
 const map = L.map('map', {zoomControl:false, zoomSnap:.25, minZoom:2, maxZoom:16,maxBounds:[[-35,70],[30,165]],maxBoundsViscosity:.75});
 map.attributionControl.setPrefix(false);
+L.control.scale({position:'bottomright',imperial:false,maxWidth:85}).addTo(map);
 map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a>');
 const atlas = window.indonesiaAtlas;
 const regionalBoundary = L.geoJSON(window.indramayuBoundary,{
-  interactive:false,color:'#49745e',weight:2,fillColor:'#d0dbaf',fillOpacity:.26,dashArray:'5 4'
+  interactive:false,color:'#557e70',weight:1.35,fillColor:'#d0dbaf',fillOpacity:.18,dashArray:'4 4'
 });
 const regionalBounds = regionalBoundary.getBounds();
 function focusIndramayu() {
@@ -97,8 +103,8 @@ L.geoJSON(atlas.land,{
   className:'atlas-land',
   style:feature=>({
     ...contextualStyle,
-    color:feature.properties.indonesia?'#8eaa9b':'#bec9bd',
-    fillColor:feature.properties.indonesia?'#e6ecdb':'#f1eee3'
+    color:feature.properties.indonesia?'#8da99e':'#b8c6b8',
+    fillColor:feature.properties.indonesia?'#e9edde':'#f2efe5'
   })
 }).addTo(map);
 const boundaries = L.geoJSON(atlas.boundaries,{
@@ -110,7 +116,7 @@ const water = L.layerGroup([
 ]);
 const roads = L.geoJSON(atlas.roads,{
   interactive:false,className:'atlas-road',
-  style:feature=>({color:feature.properties.major?'#ba9f72':'#c6bca4',weight:feature.properties.major?1.25:.8,opacity:.76})
+  style:feature=>({color:feature.properties.major?'#ba9f72':'#c6bca4',weight:feature.properties.major?1.65:.95,opacity:.82})
 });
 const labels = L.layerGroup().addTo(map);
 const islands = [
@@ -547,6 +553,7 @@ function render() {
   }));
   renderPanel();
   renderPins();
+  renderDensityKey();
 }
 const province = {
  '01':'Aceh','02':'Bali','03':'Bengkulu','04':'Jakarta','05':'Jambi','06':'Jawa Barat','07':'Jawa Tengah',
@@ -584,6 +591,7 @@ function clearMatches() {
   showMatches();
 }
 function choosePlace([name,lat,lng]) {
+  if (clean(name)!=='indramayu') disableDensity();
   state.group = null;
   if (clean(name)==='indramayu') {focusIndramayu();return;}
   clearStoryUrl();
@@ -646,6 +654,7 @@ async function search(submit) {
   }
 }
 function reset() {
+  disableDensity();
   state.group = null;
   clearStoryUrl();
   state.region = false;
@@ -677,6 +686,72 @@ map.on('moveend',()=>{
 });
 compact.addEventListener('change',()=>{map.invalidateSize();if(!state.origin) overview();});
 new ResizeObserver(()=>map.invalidateSize({pan:false,debounceMoveend:true})).observe($('map'));
+const densityBands = [
+  [250,'#2d7b83',1.6,'<250'],[750,'#2c7880',2.2,'250–749'],
+  [1500,'#216573',2.9,'750–1,499'],[3000,'#214b68',3.7,'1,500–2,999'],
+  [Infinity,'#233751',4.4,'≥3,000']
+];
+let densityLayer;
+let densityActive = false;
+let densityRequest = 0;
+let densityData;
+map.createPane('density').style.zIndex = '410';
+const densityRenderer = L.canvas({pane:'density',padding:.2});
+
+function renderDensityKey(error=false) {
+  const key = $('density-key');
+  key.hidden = !densityActive && !error;
+  key.replaceChildren();
+  if (error) {key.append(node('p',t('densityError')));return;}
+  if (!densityActive) return;
+  key.append(node('strong',t('densityMeta')));
+  const list = node('div','','density-bands');
+  for (const [,,radius,label] of densityBands) {
+    const item = node('span');
+    const dot = node('i');
+    dot.style.setProperty('--dot-size',2*radius+'px');
+    item.append(dot,document.createTextNode(label));
+    list.append(item);
+  }
+  key.append(list,node('p',t('densityNote')),link('WorldPop · CC BY 4.0','https://hub.worldpop.org/geodata/summary?id=39709'));
+}
+function disableDensity() {
+  densityRequest++;
+  densityActive = false;
+  densityLayer?.remove();
+  $('density-toggle').setAttribute('aria-pressed','false');
+  renderDensityKey();
+}
+$('density-toggle').onclick = async()=>{
+  if (densityActive) {disableDensity();return;}
+  const revision = ++densityRequest;
+  $('density-toggle').disabled = true;
+  try {
+    if (!densityData) {
+      const response = await fetch('indramayu-density.json');
+      if (!response.ok) throw Error(response.status);
+      densityData = await response.json();
+    }
+    if (revision!==densityRequest) return;
+    if (!densityLayer) {
+      densityLayer = L.layerGroup(densityData.map(([lat,lng,value])=>{
+        const [,color,radius] = densityBands.find(([limit])=>value<limit);
+        return L.circleMarker([lat,lng],{renderer:densityRenderer,radius,stroke:false,fillColor:color,fillOpacity:.8})
+          .bindTooltip(Math.round(value).toLocaleString('id-ID')+' / km² · 2020');
+      }));
+    }
+    if (!map.getBounds().intersects(regionalBounds) || map.getZoom()<8) focusIndramayu();
+    densityLayer.addTo(map);
+    densityActive = true;
+    $('density-toggle').setAttribute('aria-pressed','true');
+    renderDensityKey();
+  } catch {
+    if (revision===densityRequest) renderDensityKey(true);
+  } finally {
+    $('density-toggle').disabled = false;
+  }
+};
+
 overview();
 updateAtlas();
 render();

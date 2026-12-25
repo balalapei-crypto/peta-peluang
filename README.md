@@ -40,3 +40,7 @@ One-Forty 返鄉創業探索原型。網頁支援手機與電腦，預設印尼�
 ## 地方日常
 
 Indramayu 入口可以自由翻讀短故事，用來源和日期區分報導中的觀察與現況。設計參考 [Queering the Map](https://makewithmaplibre.com/products/queering-the-map/) 的地點與小故事、[NYC Neighborhood Stories](https://www.nyc.gov/assets/records/pdf/2026-07-17_Neighborhood_Stories_Platform_Launch_Media_Release.pdf) 的居民視角，以及 [ArcGIS StoryMaps](https://www.esri.com/arcgis-blog/products/arcgis-storymaps/mapping/maps-for-storytelling) 的自由探索模式。故事摘要與來源在 `local-stories.js`。
+
+## 人口密度圖層
+
+人口密度採 [WorldPop Indonesia 2020 Population Density](https://hub.worldpop.org/geodata/summary?id=39709)，約 1 公里格網，單位為人／平方公里。WorldPop 與 CIESIN（DOI: 10.5258/SOTON/WP00674），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。網站按 Indramayu 縣界裁切，只保留縣內有效格網的中心和估計值。圖層表示 2020 年估計的居住人口分布。
