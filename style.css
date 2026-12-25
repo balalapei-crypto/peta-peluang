@@ -2,9 +2,9 @@
   color-scheme:light;
   --ink:#23342e;
   --quiet:#53635b;
-  --paper:#fffefa;
+  --paper:#fffdf7;
   --yellow:#ffcb44;
-  --ocean:#d9ebee;
+  --ocean:#c4dbe1;
   --marine:#2e6854;
   --coral:#b84e35;
   --line:#e2e5dd;
@@ -53,17 +53,19 @@ form button {flex:none;min-width:max-content;white-space:nowrap;background:var(-
 .legend,.controls {position:absolute;z-index:500;background:var(--paper);border:1px solid #d2ded7;border-radius:9px;box-shadow:0 2px 7px #2e493c12}
 .legend {bottom:32px;left:20px;display:flex;flex-wrap:wrap;gap:14px;padding:8px 10px;font-size:.78rem}
 .legend span {display:flex;align-items:center;gap:7px}
-.case-dot,.resource-dot {display:inline-block;width:10px;height:10px;background:#e9a01b;border-radius:50%;flex:none}
+.case-dot,.resource-dot {display:inline-block;width:10px;height:10px;background:#b64e35;border-radius:50%;flex:none}
 .resource-dot {background:#19796c;border-radius:2px;transform:rotate(45deg)}
 .controls {right:14px;bottom:30px;display:grid}
 .controls button {border:0;font-size:1.24rem;min-width:44px}
 .controls button+button {border-top:1px solid var(--line);border-radius:0}
 .pin {display:grid!important;place-items:center;background:none;border:0}
 .pin i {width:17px;height:17px;border:2px solid #785919;box-shadow:0 0 0 3px #fffff1ef,0 2px 5px #3a4f4635}
-.pin .case-dot {background:var(--yellow)}
+.pin .case-dot {background:#b64e35;border-color:#823725}
 .pin .resource-dot {width:14px;height:14px;background:#6ba991;border-color:#2e6854;box-shadow:0 0 0 3px #fffff1ef}
 .pin.selected i {box-shadow:0 0 0 4px white,0 0 0 7px #186759}
-.cluster {display:grid;place-items:center;width:29px;height:29px;border:1.5px solid #876019;border-radius:50%;background:var(--yellow);color:var(--ink);box-shadow:0 0 0 3px #fffff1ef;font-weight:830}
+.cluster {display:grid;place-items:center;width:29px;height:29px;border:1px solid #823725;border-radius:50%;background:#a9432c;color:#fffdf7;box-shadow:0 0 0 3px #fffff1ef;font-weight:830}
+.cluster-resource {background:#2e6854;border-color:#245142}
+.cluster-mixed {background:#465c63;border-color:#32464d}
 .atlas-label {pointer-events:none;white-space:nowrap;color:#435b50;line-height:1}
 .atlas-label span {display:block;width:max-content;transform:translate(-50%,-50%);text-shadow:0 1px #fffdf6,0 -1px #fffdf6}
 .island-label {font-weight:650;font-size:13px;letter-spacing:.035em}
@@ -71,7 +73,7 @@ form button {flex:none;min-width:max-content;white-space:nowrap;background:var(-
 .sea-label span {text-shadow:none}
 .city-label {font-size:11px;font-weight:640;color:#425d51}
 .city-label:not(.near-pin) span::before {content:"";display:inline-block;width:3px;height:3px;margin:0 4px 2px 0;border-radius:50%;background:#71877a}
-.city-label.near-pin span {transform:translate(-50%,16px);opacity:.87}
+.city-label.near-pin span {transform:translate(-50%,24px);opacity:.87}
 .leaflet-marker-pane .atlas-label {z-index:1!important}
 .leaflet-control-attribution {background:#fffdf0e8!important;color:var(--ink)!important}
 .leaflet-control-attribution a {color:#145858!important}
@@ -134,9 +136,9 @@ h2 {font-size:1.05rem;line-height:1.3;margin:19px 0 8px;font-weight:820}
   .atlas {flex:1;min-height:0}
   .finder {top:10px;left:10px;width:calc(100% - 20px)}
   .map-cover {top:74px;left:12px;right:auto;justify-items:start}.map-cover small {font-size:.59rem}
-  .map-north {right:15px;bottom:158px}
+  .map-north {display:none}
   .legend {left:8px;bottom:25px;gap:8px;font-size:.66rem}
-  .controls {right:8px;bottom:24px}.controls button {min-height:38px;min-width:39px}
+  .controls {right:8px;bottom:35px}.controls button {min-height:38px;min-width:39px}
   .island-label {font-size:9px;letter-spacing:.02em}
   aside {flex:none;max-height:44%;padding:0;border-left:0;border-top:1px solid var(--line);scroll-padding-top:47px}
   aside.reading {max-height:62%}
@@ -164,8 +166,6 @@ h2 {font-size:1.05rem;line-height:1.3;margin:19px 0 8px;font-weight:820}
 .check-card a {display:inline-flex;min-height:40px;align-items:center;padding-bottom:7px;color:var(--marine);font-size:.82rem;text-underline-offset:3px}
 .region-launch {position:absolute;z-index:510;left:20px;bottom:86px;background:#fffefa;color:var(--marine);font-weight:740;box-shadow:0 3px 10px #2d5b501a}
 .region-launch:hover,.copy-checklist:hover{background:#fff4cf}
-.market-pin-art{width:33px;height:33px;object-fit:contain;background:#fffcf0;border:1px solid #5d826c;border-radius:50%;padding:4px;box-shadow:0 2px 7px #284b4533}
-.pin.selected .market-pin-art{outline:3px solid #35715c}
 .market-photo{background:#e1e8de;min-height:0}
 .market-photo img{width:100%;height:auto;max-width:none;max-height:230px;object-fit:cover;transform:none}
 .visit-card{margin-top:16px;padding:10px 13px 13px;border-radius:9px;background:#f4f6ee;border:1px solid #e0e5d8}
@@ -177,7 +177,6 @@ h2 {font-size:1.05rem;line-height:1.3;margin:19px 0 8px;font-weight:820}
 .field-list li+li{margin-top:4px}
 .copy-checklist{background:#ffedaf;border-color:#d7b956;font-weight:730}
 @media(max-width:760px){.region-launch{left:9px;bottom:73px;min-height:39px;font-size:.79rem}}
-.pin.companion .market-pin-art{outline:2px dashed #41725d;outline-offset:2px}
 .intro-cover a,.exploration-trails>a{display:inline-flex;align-items:center;min-height:44px;color:var(--marine);font-size:.87rem;font-weight:730;text-underline-offset:3px}
 .trail-controls{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
 .trail-controls button{padding:6px 9px;font-size:.83rem;font-weight:680}
@@ -203,10 +202,32 @@ h2 {font-size:1.05rem;line-height:1.3;margin:19px 0 8px;font-weight:820}
   .story-scene img{max-width:51px}
   .story-actions .story-next{margin-left:0}
 }
-#map{background:radial-gradient(ellipse at 65% 40%,#dceef0,#cbdfe6 91%)}
+#map {
+  background:
+    radial-gradient(circle, #466e7b12 .55px, transparent .9px) 0 0 / 9px 9px,
+    radial-gradient(ellipse at 65% 35%, #dce9e9, var(--ocean) 76%, #b2ced8);
+}
+.atlas-land {filter:drop-shadow(0 2px 1px #3e667328)}
+.leaflet-container .island-label {
+  font:italic 600 clamp(12px,1.55vw,20px)/1 Georgia,serif;
+  color:#354c49;
+}
+.leaflet-container .district-label {
+  font:italic 600 clamp(13px,2vw,23px)/1 Georgia,serif;
+  color:#715b3d;
+}
+.map-cover span {font-family:Georgia,"Noto Serif TC",serif;font-weight:600}
+.map-cover small {letter-spacing:.08em}
+.finder form,.legend,.controls,.map-layers #density-toggle {
+  border-color:#34484232;
+  box-shadow:0 2px 6px #243d4014;
+}
+.pin.companion i {outline:2px dashed #41725d;outline-offset:4px}
+.pin-label.leaflet-tooltip {border-color:#c7bdab}
+
 .atlas-land{stroke-linejoin:round}
 .atlas-road{stroke-linejoin:round;stroke-linecap:round}
-.leaflet-container .atlas-label{font-size:12px}
+.leaflet-container .city-label{font-size:12px}
 .map-layers{margin-top:8px;display:grid;justify-items:start;gap:5px}
 #density-toggle{min-height:38px;background:#fffefa;box-shadow:0 2px 8px #274a4816;color:#225451;font-weight:680;font-size:.84rem}
 #density-toggle[aria-pressed=true]{background:#ddede8;border-color:#7ca297}
@@ -215,6 +236,6 @@ h2 {font-size:1.05rem;line-height:1.3;margin:19px 0 8px;font-weight:820}
 .density-bands{display:flex;flex-wrap:wrap;gap:4px 10px;margin:5px 0}
 .density-bands span{display:flex;align-items:center;gap:4px}
 .density-bands i{display:inline-block;width:var(--dot-size);height:var(--dot-size);border-radius:50%;background:#24546a}
-@media(max-width:760px){.map-cover{display:none}.leaflet-container .atlas-label{font-size:10px}}
-.leaflet-bottom.leaflet-right .leaflet-control-scale{margin-right:12px;margin-bottom:5px}
+@media(max-width:760px){.map-cover{display:none}.leaflet-container .city-label{font-size:10px}}
+.leaflet-bottom.leaflet-right .leaflet-control-scale{margin-right:62px;margin-bottom:5px}
 .leaflet-control-scale-line{background:#fffefaeb;border-color:#53716a;color:#304c43;font-size:10px;border-width:1px;line-height:1.15}

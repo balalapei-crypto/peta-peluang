@@ -79,7 +79,7 @@ L.control.scale({position:'bottomright',imperial:false,maxWidth:85}).addTo(map);
 map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a>');
 const atlas = window.indonesiaAtlas;
 const regionalBoundary = L.geoJSON(window.indramayuBoundary,{
-  interactive:false,color:'#557e70',weight:1.35,fillColor:'#d0dbaf',fillOpacity:.18,dashArray:'4 4'
+  interactive:false,color:'#8a7551',weight:1.15,fillColor:'#dbbf87',fillOpacity:.18,dashArray:'2 5'
 });
 const regionalBounds = regionalBoundary.getBounds();
 function focusIndramayu() {
@@ -103,20 +103,20 @@ L.geoJSON(atlas.land,{
   className:'atlas-land',
   style:feature=>({
     ...contextualStyle,
-    color:feature.properties.indonesia?'#8da99e':'#b8c6b8',
-    fillColor:feature.properties.indonesia?'#e9edde':'#f2efe5'
+    color:feature.properties.indonesia?'#829e9e':'#b1bbb4',
+    fillColor:feature.properties.indonesia?'#f2ebd9':'#e9e5da'
   })
 }).addTo(map);
 const boundaries = L.geoJSON(atlas.boundaries,{
-  interactive:false,className:'atlas-boundary',color:'#9cae99',weight:.8,opacity:.8,dashArray:'3 4'
+  interactive:false,className:'atlas-boundary',color:'#a69a80',weight:.8,opacity:.8,dashArray:'3 4'
 }).addTo(map);
 const water = L.layerGroup([
-  L.geoJSON(atlas.lakes,{interactive:false,className:'atlas-water',color:'#a8c7ca',fillColor:'#cfE4e7',fillOpacity:1,weight:.85}),
-  L.geoJSON(atlas.rivers,{interactive:false,className:'atlas-river',color:'#a4c5ca',weight:.9,opacity:.8})
+  L.geoJSON(atlas.lakes,{interactive:false,className:'atlas-water',color:'#8fadb7',fillColor:'#c6dde4',fillOpacity:1,weight:.85}),
+  L.geoJSON(atlas.rivers,{interactive:false,className:'atlas-river',color:'#8fadb7',weight:.9,opacity:.8})
 ]);
 const roads = L.geoJSON(atlas.roads,{
   interactive:false,className:'atlas-road',
-  style:feature=>({color:feature.properties.major?'#ba9f72':'#c6bca4',weight:feature.properties.major?1.65:.95,opacity:.82})
+  style:feature=>({color:feature.properties.major?'#af8a65':'#b4a88f',weight:feature.properties.major?1.65:.95,opacity:.82})
 });
 const labels = L.layerGroup().addTo(map);
 const islands = [
@@ -152,7 +152,7 @@ function updateAtlas() {
     if (visible && !map.hasLayer(layer)) layer.addTo(map);
     if (!visible && map.hasLayer(layer)) layer.remove();
   }
-  boundaries.setStyle({opacity:regional?.75:.42});
+  boundaries.setStyle({opacity:regional?.65:.35});
   $('map-cover').hidden = regional;
   labels.clearLayers();
   if (!regional) {
@@ -160,11 +160,15 @@ function updateAtlas() {
     if (!compact.matches) for (const [name,point] of seas) mapLabel(name,point,'sea-label');
     return;
   }
-  const occupied = [];
+  const district = [-6.53,108.14];
+  const showDistrict = zoom>=8 && zoom<11 && map.getBounds().contains(district);
+  if (showDistrict) mapLabel('Kab. Indramayu',district,'district-label');
+  const occupied = showDistrict ? [map.latLngToContainerPoint(district)] : [];
   const blockers = entries.filter(item=>item.point && matchesSkill(item)).map(item=>map.latLngToContainerPoint(item.point));
   const visibleBounds = map.getBounds();
   for (const [name,lat,lng,rank] of cities) {
     if (rank>(zoom>=9?11:zoom>=7?8:6) || !visibleBounds.contains([lat,lng])) continue;
+    if (showDistrict && name==='Indramayu') continue;
     const point = map.latLngToContainerPoint([lat,lng]);
     if (occupied.some(other=>Math.abs(other.x-point.x)<75 && Math.abs(other.y-point.y)<25)) continue;
     const nearPin = blockers.some(other=>Math.abs(other.x-point.x)<30 && Math.abs(other.y-point.y)<23);
@@ -260,10 +264,10 @@ function renderPins() {
     const count = group.entries.length;
     const title = count > 1 ? group.entries.map(item=>item.loc).join(' / ') : entry.title[language()];
     const active = group.entries.includes(state.selected);
-    const localMarket = map.getZoom()>=10 && count===1 && indramayuMarkets[entry.id];
     const companion = entry.id===companionId;
+    const clusterKind = group.entries.every(item=>item.kind===entry.kind) ? entry.kind : 'mixed';
     const icon = L.divIcon({className:'pin'+(active?' selected':'')+(companion?' companion':''),iconSize:[44,44],
-      html:count > 1 ? `<span class="cluster">${count}</span>` : localMarket ? '<img class="market-pin-art" src="assets/market-cart.png" alt="">' : `<i class="${entry.kind}-dot"></i>`});
+      html:count > 1 ? `<span class="cluster cluster-${clusterKind}">${count}</span>` : `<i class="${entry.kind}-dot"></i>`});
     const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true,zIndexOffset:active?700:companion?600:count>1?300:0}).addTo(pins);
     marker.getElement()?.setAttribute('aria-label',title);
     if (!broad && count === 1) {
