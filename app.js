@@ -258,12 +258,12 @@ function renderPins() {
     const companion = entry.id===companionId;
     const icon = L.divIcon({className:'pin'+(active?' selected':'')+(companion?' companion':''),iconSize:[44,44],
       html:count > 1 ? `<span class="cluster">${count}</span>` : localMarket ? '<img class="market-pin-art" src="assets/market-cart.png" alt="">' : `<i class="${entry.kind}-dot"></i>`});
-    const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true,zIndexOffset:active?700:companion?600:0}).addTo(pins);
+    const marker = L.marker(entry.point,{icon,title,alt:title,keyboard:true,zIndexOffset:active?700:companion?600:count>1?300:0}).addTo(pins);
     marker.getElement()?.setAttribute('aria-label',title);
     if (!broad && count === 1) {
       marker.bindTooltip(node('span',entry.title[language()]),{direction:'top',offset:[0,-11],permanent:active||companion,className:'pin-label'});
     }
-    marker.on('click',()=>{
+    const activate = ()=>{
       if (count === 1) {
         select(entry,marker.getElement());
       } else {
@@ -276,6 +276,13 @@ function renderPins() {
         $('panel').scrollTop = 0;
         go(entry.point,Math.min(map.getZoom()+3,12));
       }
+    };
+    marker.on('click',activate);
+    marker.getElement()?.addEventListener('keydown',event=>{
+      if (!['Enter',' '].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      activate();
     });
   }
 }
