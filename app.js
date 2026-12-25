@@ -1,4 +1,10 @@
 const copy = {
+  everyday:['Cerita sehari-hari','地方日常'],
+  nextStory:['Cerita berikutnya','下一則故事'],
+  seeRelated:['Jelajahi lebih lanjut','繼續探索'],
+  storySource:['Sumber cerita','故事來源'],
+  pinStories:['Isi titik ini','這個地標的內容'],
+
   trails:['Pilih jalur jelajah','選一條探索路線'],
   findShop:['Lihat pasar dan dagangan','看看當地在賣什麼'],
   findChannel:['Cari cara menjangkau pembeli','找接觸客人的管道'],
@@ -58,7 +64,7 @@ const copy = {
 const $ = id => document.getElementById(id);
 const language = () => state.language;
 const t = key => copy[key][language()];
-const state = {trail:'shops',language:0,mode:'home',skill:'all',selected:null,place:null,origin:null,results:[],status:null};
+const state = {storyIndex:0,group:null,trail:'shops',language:0,mode:'home',skill:'all',selected:null,place:null,origin:null,results:[],status:null};
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const compact = matchMedia('(max-width: 760px)');
 const bounds = [[-11.1,94.8],[6.2,141.1]];
@@ -72,6 +78,7 @@ const regionalBoundary = L.geoJSON(window.indramayuBoundary,{
 const regionalBounds = regionalBoundary.getBounds();
 function focusIndramayu() {
   if (location.hash!=='#indramayu') location.hash = 'indramayu';
+  state.group = null;
   state.region = true;
   state.selected = null;
   state.place = null;
@@ -79,7 +86,7 @@ function focusIndramayu() {
   if (anchor) anchor.remove();
   $('place').value = '';
   clearMatches();
-  setSheet(!compact.matches);
+  setSheet(true);
   render();
   map.fitBounds(regionalBounds,{paddingTopLeft:[18,75],paddingBottomRight:[18,45],maxZoom:11,
     animate:!reduceMotion.matches});
@@ -209,6 +216,7 @@ function go(point,zoom) {
   else map.flyTo(point,zoom,{duration:.85});
 }
 function select(entry,trigger,{updateUrl=true}={}) {
+  state.group = null;
   if (updateUrl) location.hash = entry.id;
   state.selected = entry;
   state.returnFocus = trigger;
@@ -230,7 +238,7 @@ function select(entry,trigger,{updateUrl=true}={}) {
 function renderPins() {
   pins.clearLayers();
   const broad = map.getZoom() < 6.5;
-  const visible = entries.filter(entry => entry.point && (matchesSkill(entry)||state.selected===entry||indramayuMarkets[state.selected?.id]?.companion===entry.id) &&
+  const visible = entries.filter(entry => !['warti','adi','athin'].includes(entry.id) && entry.point && (matchesSkill(entry)||state.selected===entry||indramayuMarkets[state.selected?.id]?.companion===entry.id) &&
     (!broad || state.mode==='skill' || entry.kind==='case'));
   const companionId = indramayuMarkets[state.selected?.id]?.companion;
   const groups = [];
@@ -261,9 +269,11 @@ function renderPins() {
       } else {
         state.origin = entry.point;
         state.selected = null;
+        state.group = group.entries;
         history.replaceState(null,'',location.pathname+location.search);
         setSheet(true);
         render();
+        $('panel').scrollTop = 0;
         go(entry.point,Math.min(map.getZoom()+3,12));
       }
     });
@@ -282,7 +292,7 @@ function card(entry) {
   const km = distance(entry);
   const market = indramayuMarkets[entry.id];
   const subtitle = market ? market.type[language()]+' · '+entry.loc : entry.loc;
-  text.append(node('small',subtitle+(Number.isFinite(km) && km>=1 && entry.level!=='province' && state.selected?.level!=='province' ? ` · ${Math.round(km)} km` : '')));
+  text.append(node('small',subtitle+(!state.region && Number.isFinite(km) && km>=1 && entry.level!=='province' && state.selected?.level!=='province' ? ` · ${Math.round(km)} km` : '')));
   const art = node('span','','thumb '+(entry.kind==='resource'?'thumb-resource':entry.art||'guide'));
   art.append(artwork(entry.art||(entry.kind==='resource'?'market-cart':'guide')));
   control.append(art,text,node('span','›','item-arrow'));
@@ -329,7 +339,32 @@ function marketVisit(current,market) {
       fallback.select();
     }
   },'copy-checklist');
-  section.append(node('h2',t('checklist')),list,copyTask,feedback);
+  const checklist = node('details','','check-card');
+  checklist.append(node('summary',t('checklist')),list,copyTask,feedback);
+  section.append(checklist);
+  return section;
+}
+function storyFeature() {
+  const story = localStories[state.storyIndex];
+  const section = node('article','','local-story');
+  const scene = node('div','','story-scene scene-'+story.art);
+  scene.setAttribute('aria-hidden','true');
+  scene.append(artwork(story.art));
+  const words = node('div','','local-story-text');
+  words.append(node('p',t('everyday')+' · '+story.place+' · '+story.date,'tag'),
+    node('h2',story.title[language()]),node('p',story.text[language()],'story-summary'));
+  const actions = node('div','','story-actions');
+  actions.append(link(t('storySource'),story.source));
+  const related = entries.find(entry=>entry.id===story.related);
+  if (related) actions.append(button(t('seeRelated'),event=>select(related,event.currentTarget)));
+  const next = button(t('nextStory')+' ›',()=>{
+    state.storyIndex = (state.storyIndex+1)%localStories.length;
+    renderPanel();
+    $('details').querySelector('.story-next')?.focus({preventScroll:true});
+  },'story-next');
+  actions.append(next);
+  words.append(actions);
+  section.append(scene,words);
   return section;
 }
 function renderPanel() {
@@ -397,8 +432,11 @@ function renderPanel() {
     wrapper.append(provenance);
     if (market) wrapper.append(marketVisit(current,market));
     details.append(wrapper);
+  } else if (state.group) {
+    details.append(node('h1',t('pinStories'),'location-title'),...state.group.map(card));
+    return;
   } else if (state.region) {
-    details.append(node('h1','Indramayu','location-title'),node('p',t('regionIntro'),'muted'));
+    details.append(node('h1','Indramayu','location-title'),storyFeature());
   } else if (state.place) {
     details.append(node('h1',state.place.name,'location-title'));
   } else if (!state.origin) {
@@ -408,7 +446,7 @@ function renderPanel() {
     cover.append(words,artwork('guide','guide-art'));
     details.append(cover);
   }
-  if (state.origin && state.selected?.level!=='province') listing.append(node('p',t('range'),'route-note'));
+  if (state.origin && !state.region && state.selected?.level!=='province') listing.append(node('p',t('range'),'route-note'));
   const available = entries.filter(item=>item!==current && matchesSkill(item));
   const ordered = [...available].sort((a,b)=>{
     if (!state.origin && Boolean(a.point)!==Boolean(b.point)) return Number(Boolean(b.point))-Number(Boolean(a.point));
@@ -539,6 +577,7 @@ function clearMatches() {
   showMatches();
 }
 function choosePlace([name,lat,lng]) {
+  state.group = null;
   if (clean(name)==='indramayu') {focusIndramayu();return;}
   clearStoryUrl();
   state.region = false;
@@ -600,6 +639,7 @@ async function search(submit) {
   }
 }
 function reset() {
+  state.group = null;
   clearStoryUrl();
   state.region = false;
   state.origin = state.place = state.selected = null;

@@ -36,3 +36,7 @@ One-Forty 返鄉創業探索原型。網頁支援手機與電腦，預設印尼�
 ## Indramayu 夥伴展示
 
 全印尼都可以搜尋和探索。搜尋 Indramayu 或按地圖上的入口會打開縣級示範。行政區界線採用 geoBoundaries gbOpen ADM2（BPS、WFP、OCHA ROAP，CC BY 4.0）。六張市場卡採來源日期與區域標記，未知的營業時間與客群待夥伴補充；第二站是可比較的附近市場，出發前請各自確認開放與交通。Karangsong 實拍取自 Pexels，其餘市場連到原來源。展示專用實拍與市場搭配目前維護於 `market-details.js`。共編表中的同 ID 公開資料可覆蓋對應的標題、區域、內容或來源。
+
+## 地方日常
+
+Indramayu 入口可以自由翻讀短故事，用來源和日期區分報導中的觀察與現況。設計參考 [Queering the Map](https://makewithmaplibre.com/products/queering-the-map/) 的地點與小故事、[NYC Neighborhood Stories](https://www.nyc.gov/assets/records/pdf/2026-07-17_Neighborhood_Stories_Platform_Launch_Media_Release.pdf) 的居民視角，以及 [ArcGIS StoryMaps](https://www.esri.com/arcgis-blog/products/arcgis-storymaps/mapping/maps-for-storytelling) 的自由探索模式。故事摘要與來源在 `local-stories.js`。
